@@ -30,13 +30,13 @@ The build needs Swift 6.4 tools and the macOS 27 SDK. `swift test` is the check 
 ## Rules
 
 - `VERSION` sets the default app version. `HIPPO_MARKETING_VERSION` overrides it. Do not edit `CFBundleShortVersionString` or `CFBundleVersion` in `AppBundle/Info.plist`. `scripts/stamp-app-version.sh` writes both at build time.
-- When you add a method to `BrainClientProtocol`, implement it in `BrainClient`, `PreviewBrainClient`, `UnconfiguredBrainClient` (in `Services/BrainClientEnvironment.swift`), and `Tests/HippoGUITests/MockBrainClient.swift`.
+- When you add a method to `BrainClientProtocol`, implement it in `BrainClient`, `PreviewBrainClient`, `UnconfiguredBrainClient` (in `Sources/HippoGUI/Services/BrainClientEnvironment.swift`), and `Tests/HippoGUITests/MockBrainClient.swift`.
 - Views get the client from the `.brainClient(...)` environment modifier. Without it, `UnconfiguredBrainClient` throws `.notConfigured` on every call.
 - A caller that needs more than one config value takes one `ConfigClient.snapshot()`. Separate `loadX()` calls can mix values from two versions of the file.
 - View models are `@Observable @MainActor`. API response models are `Codable` and `Sendable`. The package builds in Swift 6 language mode.
 - `dist/` and `.build/` are build output and are ignored by git.
-- The `xcode-proxy` MCP server in `.mcp.json` connects to `http://localhost:9876/mcp`. The `SessionStart` hook in `.claude/settings.json` calls an old monorepo path that does not exist, so the proxy does not start on its own.
+- The `xcode-proxy` MCP server in `.mcp.json` connects to `http://localhost:9876/mcp`. The `SessionStart` hook in `.claude/settings.json` calls an absolute path from the old monorepo layout, so the proxy does not start in a fresh clone.
 - Do not create or push `vX.Y.Z` release tags. Do not run `scripts/setup-codex-mcp.sh`: it changes the user's Codex config.
 - Do not run `scripts/xcode-mcp-proxy.sh`. The user starts it. It can install `mcp-proxy` globally, starts a background process, and needs a macOS approval dialog.
-- Do not launch the app (`run-native-app.sh` or `open`) to verify a change. It reads the user's Hippo config, and submitting Ask or Search sends `POST /ask` or `POST /query` to the live brain. Use `swift test`.
+- Do not launch the app (`run-native-app.sh` or `open`) to verify a change. It reads the user's Hippo config, and submitting Ask or Search sends `POST /ask` or `POST /query` to the live brain. Use `swift test`. It reads `~/.config/hippo/config.toml` through `StatusViewModel()`, but it does not open the daemon socket or call the brain.
 - Do not run the `StatusView` or `ContentView` previews unattended. `StatusViewModel` uses the default `DaemonSocketClient()`, which reads the user's config and probes the live daemon socket. The other previews do not read the config or open the socket.
