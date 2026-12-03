@@ -38,4 +38,5 @@ The build needs Swift 6.4 tools and the macOS 27 SDK. `swift test` is the check 
 - The `xcode-proxy` MCP server in `.mcp.json` connects to `http://localhost:9876/mcp`. The `SessionStart` hook in `.claude/settings.json` calls an old monorepo path that does not exist, so the proxy does not start on its own.
 - Do not create or push `vX.Y.Z` release tags. Do not run `scripts/setup-codex-mcp.sh`: it changes the user's Codex config.
 - Do not run `scripts/xcode-mcp-proxy.sh`. The user starts it. It can install `mcp-proxy` globally, starts a background process, and needs a macOS approval dialog.
-- Do not launch the app (`run-native-app.sh` or `open`) to verify a change. It reads the user's Hippo config and sends `POST /ask` and `/query` to the live brain. Use `swift test` and the `PreviewBrainClient` previews.
+- Do not launch the app (`run-native-app.sh` or `open`) to verify a change. It reads the user's Hippo config, and submitting Ask or Search sends `POST /ask` or `POST /query` to the live brain. Use `swift test`.
+- Do not run the `StatusView` or `ContentView` previews unattended. `StatusViewModel` uses the default `DaemonSocketClient()`, which reads the user's config and probes the live daemon socket. The other previews do not read the config or open the socket.
