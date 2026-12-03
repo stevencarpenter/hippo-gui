@@ -14,13 +14,13 @@ This repo was split out of the `hippo` monorepo. Some `README.md` commands still
     swift-format lint --recursive Sources Tests XcodeApp
     swift-format format --in-place <file>
     ./scripts/build-native-app.sh [debug|release]       # writes dist/<configuration>/HippoGUI.app
-    ./scripts/run-native-app.sh                         # builds and opens the debug app
+    ./scripts/run-native-app.sh [debug|release]         # builds and opens the app (default debug)
 
-The build needs Swift 6.4 tools and the macOS 27 SDK. A cold `swift test` takes about 3 minutes because it compiles SwiftLint. `swift-format lint` already reports warnings on `main`, so format only the files you change.
+The build needs Swift 6.4 tools and the macOS 27 SDK. `swift test` is the check for a change. A cold run takes about 3 minutes and needs network to fetch packages. The repo has no CI, git hooks, or PR template. `swift-format lint` already reports warnings on `main`, so format only the files you change.
 
 ## Layout
 
-- `Package.swift`: the `HippoGUIKit` library (path `Sources/HippoGUI`), the `HippoGUIPackageApp` executable, and the `HippoGUITests` test target.
+- `Package.swift`: the `HippoGUIKit` library (path `Sources/HippoGUI`), the `HippoGUI` executable product (target `HippoGUIPackageApp`), and the `HippoGUITests` test target.
 - `Sources/HippoGUI/`: all app code. `App/` (shared scene and metadata), `Models/`, `Services/` (`BrainClient`, `ConfigClient`, `DaemonSocketClient`, `PreviewBrainClient`), `ViewModels/`, `Views/`.
 - `Sources/HippoGUIPackageApp/` and `XcodeApp/`: two one-file hosts that show `HippoGUIMainScene`. Put new code in `Sources/HippoGUI/`, not in a host.
 - `HippoGUI.xcodeproj/`: native app target that links the local package and runs `scripts/stamp-app-version.sh` in a build phase.
@@ -29,10 +29,11 @@ The build needs Swift 6.4 tools and the macOS 27 SDK. A cold `swift test` takes 
 
 ## Rules
 
-- `VERSION` is the source of the app version. Do not edit `CFBundleShortVersionString` or `CFBundleVersion` in `AppBundle/Info.plist`. `scripts/stamp-app-version.sh` writes both at build time.
+- `VERSION` sets the default app version. `HIPPO_MARKETING_VERSION` overrides it. Do not edit `CFBundleShortVersionString` or `CFBundleVersion` in `AppBundle/Info.plist`. `scripts/stamp-app-version.sh` writes both at build time.
 - When you add a method to `BrainClientProtocol`, implement it in `BrainClient`, `PreviewBrainClient`, `UnconfiguredBrainClient` (in `Services/BrainClientEnvironment.swift`), and `Tests/HippoGUITests/MockBrainClient.swift`.
 - Views get the client from the `.brainClient(...)` environment modifier. Without it, `UnconfiguredBrainClient` throws `.notConfigured` on every call.
 - A caller that needs more than one config value takes one `ConfigClient.snapshot()`. Separate `loadX()` calls can mix values from two versions of the file.
 - View models are `@Observable @MainActor`. API response models are `Codable` and `Sendable`. The package builds in Swift 6 language mode.
 - `dist/` and `.build/` are build output and are ignored by git.
-- The `xcode-proxy` MCP server in `.mcp.json` connects to `http://localhost:9876/mcp`. Start it with `scripts/xcode-mcp-proxy.sh`.
+- The `xcode-proxy` MCP server in `.mcp.json` connects to `http://localhost:9876/mcp`. Start it with `scripts/xcode-mcp-proxy.sh`. The `SessionStart` hook in `.claude/settings.json` calls an old monorepo path that does not exist, so the proxy does not start on its own.
+- Do not create or push `vX.Y.Z` release tags. Do not run `scripts/setup-codex-mcp.sh`: it changes the user's Codex config.
