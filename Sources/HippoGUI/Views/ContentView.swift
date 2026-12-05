@@ -13,9 +13,11 @@ struct ContentView: View {
 
     var body: some View {
         NavigationSplitView {
-            List(SidebarSection.allCases, selection: selection) { section in
-                Label(section.title, systemImage: section.systemImage)
-                    .tag(Optional(section))
+            List(selection: selection) {
+                ForEach(SidebarSection.allCases) { section in
+                    Label(section.title, systemImage: section.systemImage)
+                        .tag(section)
+                }
             }
             .navigationTitle("Hippo")
         } detail: {
